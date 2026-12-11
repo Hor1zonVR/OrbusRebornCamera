@@ -10,7 +10,7 @@ namespace OrbusBetterMirror;
 [BepInPlugin(
     "com.horizon.orbus.bettermirror",
     "OrbusRebornCamera",
-    "0.9.32"
+    "0.9.33"
 )]
 public sealed class Plugin : BasePlugin
 {
@@ -21,6 +21,9 @@ public sealed class Plugin : BasePlugin
 
     internal static ConfigEntry<float> HorizontalFov = null!;
     internal static ConfigEntry<float> Smoothing = null!;
+    internal static ConfigEntry<bool> PovSmoothingEnabled = null!;
+    internal static ConfigEntry<float> PovRotationSmoothingMs = null!;
+    internal static ConfigEntry<float> PovPositionSmoothingMs = null!;
 
     internal static ConfigEntry<float> ThirdDistance = null!;
     internal static ConfigEntry<float> ThirdHeight = null!;
@@ -91,6 +94,13 @@ public sealed class Plugin : BasePlugin
             7f,
             "Follow smoothing. Higher values follow faster."
         );
+
+        PovSmoothingEnabled = Config.Bind("Streaming", "PovSmoothingEnabled", false,
+            "Smooth the desktop POV camera only; never affects headset tracking.");
+        PovRotationSmoothingMs = Config.Bind("Streaming", "PovRotationSmoothingMs", 85f,
+            "POV rotation smoothing time in milliseconds (0 = raw, 200 = strongest).");
+        PovPositionSmoothingMs = Config.Bind("Streaming", "PovPositionSmoothingMs", 45f,
+            "POV position smoothing time in milliseconds (0 = raw, 200 = strongest).");
 
         ThirdDistance = Config.Bind(
             "ThirdPerson",

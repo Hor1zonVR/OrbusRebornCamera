@@ -499,52 +499,80 @@ public sealed partial class CameraDiagnostics
             _mode == CameraMode.Static &&
             _lastFollowMode == CameraMode.Selfie;
 
-        float smooth = StudioSlider(2, x, y + 166f, w,
-            "Follow smoothing", Plugin.Smoothing.Value, 0f, 20f,
-            Plugin.Smoothing.Value.ToString("0.0"));
-        smooth = Mathf.Round(smooth * 2f) / 2f;
-        if (Mathf.Abs(smooth - Plugin.Smoothing.Value) > .1f)
-            Plugin.Smoothing.Value = smooth;
-
-        if (third || selfie)
+        if (_mode == CameraMode.POV ||
+            (_mode == CameraMode.Static && _lastFollowMode == CameraMode.POV))
         {
-            float distance = third ? Plugin.ThirdDistance.Value :
-                Plugin.SelfieDistance.Value;
-            float changed = StudioSlider(3, x, y + 219f, w,
-                third ? "Third-person distance" : "Selfie distance",
-                distance, .5f, third ? 16f : 8f,
-                distance.ToString("0.0") + "m");
-            changed = Mathf.Round(changed * 10f) / 10f;
-            if (Mathf.Abs(changed - distance) > .05f)
+            bool smoothPov = Plugin.PovSmoothingEnabled.Value;
+            if (StudioButton(new Rect(x, y + 166f, w, 38f),
+                smoothPov ? "POV smoothing: ON" : "POV smoothing: OFF", smoothPov))
             {
-                if (third) Plugin.ThirdDistance.Value = changed;
-                else Plugin.SelfieDistance.Value = changed;
+                Plugin.PovSmoothingEnabled.Value = !smoothPov;
+                _snapNextFrame = true;
             }
-        }
-        else
-        {
-            StudioFill(new Rect(x, y + 223f, w, 37f), StudioSurface);
-            StudioText(new Rect(x + 12f, y + 230f, w - 24f, 22f),
-                "Distance available in Third Person / Selfie",
-                _studioMuted);
-        }
 
-        if (third)
-        {
-            float height = StudioSlider(4, x, y + 272f, w,
-                "Third-person height (from head)",
-                Plugin.ThirdHeight.Value, -2f, 5f,
-                Plugin.ThirdHeight.Value.ToString("0.0") + "m");
-            height = Mathf.Round(height * 10f) / 10f;
-            if (Mathf.Abs(height - Plugin.ThirdHeight.Value) > .05f)
-                Plugin.ThirdHeight.Value = height;
+            float rotation = StudioSlider(3, x, y + 219f, w,
+                "Rotation smoothing", Plugin.PovRotationSmoothingMs.Value,
+                0f, 200f, Plugin.PovRotationSmoothingMs.Value.ToString("0") + " ms");
+            rotation = Mathf.Round(rotation / 5f) * 5f;
+            if (Mathf.Abs(rotation - Plugin.PovRotationSmoothingMs.Value) > .1f)
+                Plugin.PovRotationSmoothingMs.Value = rotation;
+
+            float position = StudioSlider(4, x, y + 272f, w,
+                "Position smoothing", Plugin.PovPositionSmoothingMs.Value,
+                0f, 200f, Plugin.PovPositionSmoothingMs.Value.ToString("0") + " ms");
+            position = Mathf.Round(position / 5f) * 5f;
+            if (Mathf.Abs(position - Plugin.PovPositionSmoothingMs.Value) > .1f)
+                Plugin.PovPositionSmoothingMs.Value = position;
         }
         else
         {
-            StudioFill(new Rect(x, y + 276f, w, 37f), StudioSurface);
-            StudioText(new Rect(x + 12f, y + 283f, w - 24f, 22f),
-                "Height available in Third Person",
-                _studioMuted);
+            float smooth = StudioSlider(2, x, y + 166f, w,
+                "Follow smoothing", Plugin.Smoothing.Value, 0f, 20f,
+                Plugin.Smoothing.Value.ToString("0.0"));
+            smooth = Mathf.Round(smooth * 2f) / 2f;
+            if (Mathf.Abs(smooth - Plugin.Smoothing.Value) > .1f)
+                Plugin.Smoothing.Value = smooth;
+
+            if (third || selfie)
+            {
+                float distance = third ? Plugin.ThirdDistance.Value :
+                    Plugin.SelfieDistance.Value;
+                float changed = StudioSlider(3, x, y + 219f, w,
+                    third ? "Third-person distance" : "Selfie distance",
+                    distance, .5f, third ? 16f : 8f,
+                    distance.ToString("0.0") + "m");
+                changed = Mathf.Round(changed * 10f) / 10f;
+                if (Mathf.Abs(changed - distance) > .05f)
+                {
+                    if (third) Plugin.ThirdDistance.Value = changed;
+                    else Plugin.SelfieDistance.Value = changed;
+                }
+            }
+            else
+            {
+                StudioFill(new Rect(x, y + 223f, w, 37f), StudioSurface);
+                StudioText(new Rect(x + 12f, y + 230f, w - 24f, 22f),
+                    "Distance available in Third Person / Selfie",
+                    _studioMuted);
+            }
+
+            if (third)
+            {
+                float height = StudioSlider(4, x, y + 272f, w,
+                    "Third-person height (from head)",
+                    Plugin.ThirdHeight.Value, -2f, 5f,
+                    Plugin.ThirdHeight.Value.ToString("0.0") + "m");
+                height = Mathf.Round(height * 10f) / 10f;
+                if (Mathf.Abs(height - Plugin.ThirdHeight.Value) > .05f)
+                    Plugin.ThirdHeight.Value = height;
+            }
+            else
+            {
+                StudioFill(new Rect(x, y + 276f, w, 37f), StudioSurface);
+                StudioText(new Rect(x + 12f, y + 283f, w - 24f, 22f),
+                    "Height available in Third Person",
+                    _studioMuted);
+            }
         }
 
         // Both toggles affect the creator desktop output only.

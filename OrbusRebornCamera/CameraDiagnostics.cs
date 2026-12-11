@@ -852,10 +852,13 @@ public sealed partial class CameraDiagnostics : MonoBehaviour
             );
         }
 
-        // First frame snaps to correct position.
-        // POV always follows exactly.
+        // First frame, target changes and large positional discontinuities
+        // snap rather than sliding through the world after a teleport.
+        bool pov = _mode == CameraMode.POV;
         if (_snapNextFrame ||
-            _mode == CameraMode.POV)
+            (pov && (!Plugin.PovSmoothingEnabled.Value ||
+                (output.position - targetPosition).sqrMagnitude > 2.25f ||
+                Time.unscaledDeltaTime > 0.25f)))
         {
             output.position =
                 targetPosition;
@@ -864,6 +867,19 @@ public sealed partial class CameraDiagnostics : MonoBehaviour
                 targetRotation;
 
             _snapNextFrame = false;
+            return;
+        }
+
+        if (pov)
+        {
+            // Time constants rather than frame counts keep smoothing
+            // consistent across different desktop/VR frame rates.
+            float positionBlend = PovBlend(Plugin.PovPositionSmoothingMs.Value,
+                Time.unscaledDeltaTime);
+            float rotationBlend = PovBlend(Plugin.PovRotationSmoothingMs.Value,
+                Time.unscaledDeltaTime);
+            output.position = Vector3.Lerp(output.position, targetPosition, positionBlend);
+            output.rotation = Quaternion.Slerp(output.rotation, targetRotation, rotationBlend);
             return;
         }
 
@@ -900,6 +916,14 @@ public sealed partial class CameraDiagnostics : MonoBehaviour
             targetRotation,
             blend
         );
+    }
+
+    private static float PovBlend(float milliseconds, float delta)
+    {
+        if (float.IsNaN(milliseconds) || milliseconds <= 0f)
+            return 1f;
+        float seconds = Mathf.Clamp(milliseconds, 1f, 200f) * 0.001f;
+        return 1f - Mathf.Exp(-Mathf.Max(0f, delta) / seconds);
     }
 
     // -----------------------------------
